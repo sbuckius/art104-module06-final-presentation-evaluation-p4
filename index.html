@@ -43,6 +43,17 @@
 .status-row{font-size:15px;font-family:sans-serif;color:#aaa;display:flex;align-items:center;gap:6px;min-height:20px;margin-top:8px}
 .spinner{display:inline-block;width:12px;height:12px;border:2px solid #ddd;border-top-color:#7ab3e0;border-radius:50%;animation:spin .6s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+.draft-bar{display:flex;align-items:center;justify-content:space-between;background:#fffbeb;border:1px solid #fde68a;border-radius:4px;padding:6px 10px;margin-bottom:10px;font-family:sans-serif;font-size:12px;color:#92400e;gap:8px;flex-wrap:wrap}
+.draft-bar .draft-left{display:flex;align-items:center;gap:6px}
+.draft-dot{width:7px;height:7px;border-radius:50%;background:#d97706;flex-shrink:0;transition:background .3s}
+.draft-dot.saved{background:#16a34a}
+.draft-status{color:#78716c}
+.draft-clear{background:none;border:none;color:#b45309;font-size:11px;cursor:pointer;font-family:sans-serif;text-decoration:underline;padding:0}
+.draft-clear:hover{color:#92400e}
+.draft-restored{background:#f0fdf4;border-color:#86efac;color:#166534}
+.draft-restored .draft-dot{background:#16a34a}
+
 .filter-row{display:flex;gap:8px;margin-bottom:1.25rem;flex-wrap:wrap}
 .filter-row .wb-select{width:auto;font-size:15px;padding:4px 26px 4px 8px}
 .board-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px}
@@ -121,15 +132,23 @@
     <div class="tab-bar"></div>
 
     <div id="submit-view">
+      <div id="draft-bar" class="draft-bar" style="display:none">
+        <div class="draft-left">
+          <div class="draft-dot" id="draft-dot"></div>
+          <span class="draft-status" id="draft-status">Draft saved</span>
+        </div>
+        <button class="draft-clear" onclick="clearDraft()">Clear draft</button>
+      </div>
+
       <div class="form-card">
         <div class="row2">
           <div class="field-row">
             <label class="chalk-label">Your name</label>
-            <input class="wb-input" type="text" id="reviewer" placeholder="First name or initials">
+            <input class="wb-input" type="text" id="reviewer" placeholder="First name or initials" oninput="scheduleSave()">
           </div>
           <div class="field-row">
             <label class="chalk-label">Group reviewing</label>
-            <select class="wb-select" id="group-sel">
+            <select class="wb-select" id="group-sel" onchange="scheduleSave()">
               <option value="">— pick a group —</option>
               <option>Group 1</option><option>Group 2</option><option>Group 3</option>
               <option>Group 4</option><option>Group 5</option><option>Group 6</option>
@@ -138,7 +157,7 @@
         </div>
         <div class="field-row">
           <label class="chalk-label">Category</label>
-          <select class="wb-select" id="cat-sel" onchange="updateQs()">
+          <select class="wb-select" id="cat-sel" onchange="updateQs();scheduleSave()">
             <option value="">— choose a category —</option>
             <option value="working">What is working well</option>
             <option value="core">About the core ideas</option>
@@ -148,13 +167,13 @@
         </div>
         <div class="field-row" id="q-field" style="display:none">
           <label class="chalk-label">Question</label>
-          <select class="wb-select" id="q-sel" onchange="document.getElementById('ans-field').style.display=this.value?'block':'none'">
+          <select class="wb-select" id="q-sel" onchange="onQChange()">
             <option value="">— select a question —</option>
           </select>
         </div>
         <div class="field-row" id="ans-field" style="display:none">
           <label class="chalk-label">Your response</label>
-          <textarea class="wb-textarea" id="answer" placeholder="Write your thoughts…"></textarea>
+          <textarea class="wb-textarea" id="answer" placeholder="Write your thoughts…" oninput="scheduleSave()"></textarea>
         </div>
         <div class="btn-row">
           <button class="wb-btn post" onclick="submitComment()">Stick it up</button>
@@ -247,7 +266,6 @@
         </div>
       </div>
     </div>
-
   </div>
 </div>
 
@@ -259,6 +277,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/fireba
 import { getDatabase, ref, push, onValue, query, orderByChild, remove, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 
 var ADMIN_PASSWORD = 'artclass2026';
+var DRAFT_KEY = 'peer-feedback-draft-v1';
 
 var firebaseConfig = {
   apiKey:"AIzaSyB7ZbnG4j7O9ewTbEsNAM_JbE4ap47QrRI",
@@ -288,34 +307,97 @@ var ADMIN_GROUP_BADGE={'Group 1':'background:#fef08a;color:#78540a;border:1px so
 var ROTATIONS=['r1','r2','r3','r4','r5','r6'];
 var GROUP_PDF_COLORS={'Group 1':{fill:[254,240,138],border:[202,138,4],text:[90,77,0]},'Group 2':{fill:[191,219,254],border:[29,78,216],text:[15,40,120]},'Group 3':{fill:[187,247,208],border:[21,128,61],text:[5,70,30]},'Group 4':{fill:[254,205,211],border:[190,18,60],text:[100,5,30]},'Group 5':{fill:[254,215,170],border:[194,65,12],text:[100,35,5]},'Group 6':{fill:[233,213,255],border:[124,58,237],text:[60,20,130]}};
 
-var allComments=[];
-var allKeys=[];
-var myComments=[];
-var myKeys=[];
-var adminUnlocked=false;
+var allComments=[],allKeys=[],myComments=[],myKeys=[],adminUnlocked=false,saveTimer=null;
 
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 
-window.checkAdminPw=function(){
-  var pw=document.getElementById('admin-pw-input').value;
-  var err=document.getElementById('pw-error');
-  if(pw===ADMIN_PASSWORD){
-    adminUnlocked=true;
-    document.getElementById('admin-lock-screen').style.display='none';
-    document.getElementById('admin-panel-screen').style.display='block';
-    renderAdmin();
-    err.textContent='';
+function getDraftData(){
+  return {
+    reviewer:document.getElementById('reviewer').value,
+    group:document.getElementById('group-sel').value,
+    cat:document.getElementById('cat-sel').value,
+    q:document.getElementById('q-sel').value,
+    answer:document.getElementById('answer').value
+  };
+}
+
+function hasDraftContent(d){
+  return d.reviewer||d.group||d.cat||d.q||d.answer;
+}
+
+function saveDraft(){
+  var d=getDraftData();
+  try{localStorage.setItem(DRAFT_KEY,JSON.stringify(d));}catch(e){}
+  var bar=document.getElementById('draft-bar');
+  var dot=document.getElementById('draft-dot');
+  var status=document.getElementById('draft-status');
+  if(hasDraftContent(d)){
+    bar.style.display='flex';
+    bar.className='draft-bar';
+    dot.className='draft-dot saved';
+    var t=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    status.textContent='Draft saved at '+t;
+    setTimeout(function(){dot.className='draft-dot';},1500);
   }else{
-    err.textContent='Incorrect password.';
-    document.getElementById('admin-pw-input').value='';
+    bar.style.display='none';
   }
+}
+
+window.scheduleSave=function(){
+  var dot=document.getElementById('draft-dot');
+  dot.className='draft-dot';
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(saveDraft,800);
 };
 
-window.lockAdmin=function(){
-  adminUnlocked=false;
-  document.getElementById('admin-lock-screen').style.display='block';
-  document.getElementById('admin-panel-screen').style.display='none';
-  document.getElementById('admin-pw-input').value='';
+function restoreDraft(){
+  var raw;
+  try{raw=localStorage.getItem(DRAFT_KEY);}catch(e){}
+  if(!raw)return;
+  var d;
+  try{d=JSON.parse(raw);}catch(e){return;}
+  if(!hasDraftContent(d))return;
+
+  if(d.reviewer)document.getElementById('reviewer').value=d.reviewer;
+  if(d.group)document.getElementById('group-sel').value=d.group;
+
+  if(d.cat){
+    document.getElementById('cat-sel').value=d.cat;
+    var qf=document.getElementById('q-field');
+    var qs=document.getElementById('q-sel');
+    qf.style.display='block';
+    qs.innerHTML='<option value="">— select a question —</option>';
+    QS[d.cat].forEach(function(q){var o=document.createElement('option');o.value=q;o.textContent=q;qs.appendChild(o)});
+    if(d.q){
+      qs.value=d.q;
+      if(qs.value){
+        document.getElementById('ans-field').style.display='block';
+      }
+    }
+  }
+
+  if(d.answer)document.getElementById('answer').value=d.answer;
+
+  var bar=document.getElementById('draft-bar');
+  var dot=document.getElementById('draft-dot');
+  var status=document.getElementById('draft-status');
+  bar.style.display='flex';
+  bar.className='draft-bar draft-restored';
+  dot.className='draft-dot saved';
+  status.textContent='Draft restored — finish and post when ready';
+}
+
+window.clearDraft=function(){
+  try{localStorage.removeItem(DRAFT_KEY);}catch(e){}
+  document.getElementById('reviewer').value='';
+  document.getElementById('group-sel').value='';
+  document.getElementById('cat-sel').value='';
+  document.getElementById('q-sel').innerHTML='<option value="">— select a question —</option>';
+  document.getElementById('answer').value='';
+  document.getElementById('q-field').style.display='none';
+  document.getElementById('ans-field').style.display='none';
+  document.getElementById('draft-bar').style.display='none';
+  showToast('Draft cleared.');
 };
 
 window.updateQs=function(){
@@ -326,6 +408,26 @@ window.updateQs=function(){
   qs.innerHTML='<option value="">— select a question —</option>';
   QS[cat].forEach(function(q){var o=document.createElement('option');o.value=q;o.textContent=q;qs.appendChild(o)});
   af.style.display='none';
+};
+
+window.onQChange=function(){
+  var val=document.getElementById('q-sel').value;
+  document.getElementById('ans-field').style.display=val?'block':'none';
+  scheduleSave();
+};
+
+window.checkAdminPw=function(){
+  var pw=document.getElementById('admin-pw-input').value;
+  var err=document.getElementById('pw-error');
+  if(pw===ADMIN_PASSWORD){adminUnlocked=true;document.getElementById('admin-lock-screen').style.display='none';document.getElementById('admin-panel-screen').style.display='block';renderAdmin();err.textContent='';}
+  else{err.textContent='Incorrect password.';document.getElementById('admin-pw-input').value='';}
+};
+
+window.lockAdmin=function(){
+  adminUnlocked=false;
+  document.getElementById('admin-lock-screen').style.display='block';
+  document.getElementById('admin-panel-screen').style.display='none';
+  document.getElementById('admin-pw-input').value='';
 };
 
 window.submitComment=function(){
@@ -339,8 +441,8 @@ window.submitComment=function(){
   status.innerHTML='<span class="spinner"></span> Posting…';
   var entry={reviewer:reviewer,group:group,cat:cat,q:q,answer:answer,ts:Date.now()};
   push(commentsRef,entry).then(function(newRef){
-    myComments.push(entry);
-    myKeys.push(newRef.key);
+    myComments.push(entry);myKeys.push(newRef.key);
+    try{localStorage.removeItem(DRAFT_KEY);}catch(e){}
     document.getElementById('reviewer').value='';
     document.getElementById('group-sel').value='';
     document.getElementById('cat-sel').value='';
@@ -348,6 +450,7 @@ window.submitComment=function(){
     document.getElementById('answer').value='';
     document.getElementById('q-field').style.display='none';
     document.getElementById('ans-field').style.display='none';
+    document.getElementById('draft-bar').style.display='none';
     status.innerHTML='';
     showToast('Note posted to the board!');
     renderMyComments();
@@ -368,86 +471,59 @@ function renderMyComments(){
       +'<button class="wb-btn edit-btn" onclick="toggleMyEdit('+i+')"><i class="ti ti-edit" style="font-size:13px;vertical-align:-1px;margin-right:3px" aria-hidden="true"></i>Edit</button>'
       +'<button class="wb-btn save-btn" id="mnsave-'+i+'" style="display:none" onclick="saveMyEdit('+i+')">Save</button>'
       +'<button class="wb-btn danger" onclick="deleteMyComment('+i+')"><i class="ti ti-trash" style="font-size:13px;vertical-align:-1px;margin-right:3px" aria-hidden="true"></i>Delete</button>'
-      +'</div>'
-      +'</div>'
+      +'</div></div>'
   }).join('');
 }
 
 window.toggleMyEdit=function(i){
-  var ta=document.getElementById('mnta-'+i);
-  var disp=document.getElementById('mna-'+i);
-  var saveBtn=document.getElementById('mnsave-'+i);
+  var ta=document.getElementById('mnta-'+i),disp=document.getElementById('mna-'+i),saveBtn=document.getElementById('mnsave-'+i);
   var isEditing=ta.style.display!=='none';
-  if(isEditing){
-    ta.style.display='none';disp.style.display='block';saveBtn.style.display='none';
-  }else{
-    ta.value=myComments[i].answer;ta.style.display='block';disp.style.display='none';saveBtn.style.display='inline-block';
-  }
+  if(isEditing){ta.style.display='none';disp.style.display='block';saveBtn.style.display='none';}
+  else{ta.value=myComments[i].answer;ta.style.display='block';disp.style.display='none';saveBtn.style.display='inline-block';}
 };
 
 window.saveMyEdit=function(i){
-  var ta=document.getElementById('mnta-'+i);
-  var newAnswer=ta.value.trim();
+  var ta=document.getElementById('mnta-'+i);var newAnswer=ta.value.trim();
   if(!newAnswer){showToast('Answer cannot be empty.');return}
-  var key=myKeys[i];
-  if(!key){showToast('Cannot find this note.');return}
+  var key=myKeys[i];if(!key){showToast('Cannot find this note.');return}
   update(ref(db,'peer-comments-v1/'+key),{answer:newAnswer}).then(function(){
     myComments[i].answer=newAnswer;
     document.getElementById('mna-'+i).textContent=newAnswer;
-    ta.style.display='none';
-    document.getElementById('mna-'+i).style.display='block';
-    document.getElementById('mnsave-'+i).style.display='none';
+    ta.style.display='none';document.getElementById('mna-'+i).style.display='block';document.getElementById('mnsave-'+i).style.display='none';
     showToast('Note updated!');
   }).catch(function(){showToast('Update failed.');});
 };
 
 window.deleteMyComment=function(i){
   if(!confirm('Delete this note?'))return;
-  var key=myKeys[i];
-  if(!key){showToast('Cannot find this note.');return}
-  remove(ref(db,'peer-comments-v1/'+key)).then(function(){
-    myComments.splice(i,1);myKeys.splice(i,1);
-    renderMyComments();
-    showToast('Note removed.');
-  }).catch(function(){showToast('Delete failed.');});
+  var key=myKeys[i];if(!key){showToast('Cannot find this note.');return}
+  remove(ref(db,'peer-comments-v1/'+key)).then(function(){myComments.splice(i,1);myKeys.splice(i,1);renderMyComments();showToast('Note removed.');}).catch(function(){showToast('Delete failed.');});
 };
 
 window.adminDeleteComment=function(key){
   if(!confirm('Delete this comment?'))return;
-  remove(ref(db,'peer-comments-v1/'+key)).then(function(){
-    showToast('Comment deleted.');renderAdmin();
-  }).catch(function(){showToast('Delete failed.');});
+  remove(ref(db,'peer-comments-v1/'+key)).then(function(){showToast('Comment deleted.');renderAdmin();}).catch(function(){showToast('Delete failed.');});
 };
 
 window.clearAllComments=function(){
   if(!confirm('Delete ALL comments? This cannot be undone.'))return;
-  remove(commentsRef).then(function(){
-    showToast('All comments cleared.');renderAdmin();
-  }).catch(function(){showToast('Clear failed.');});
+  remove(commentsRef).then(function(){showToast('All comments cleared.');renderAdmin();}).catch(function(){showToast('Clear failed.');});
 };
 
 window.renderAdmin=function(){
   var list=document.getElementById('admin-list');
   if(!allComments.length){list.innerHTML='<div class="empty" style="font-family:sans-serif;font-size:14px;color:#bbb">No comments yet.</div>';return}
   list.innerHTML=allComments.map(function(c,i){
-    var key=allKeys[i];
-    var bs=ADMIN_GROUP_BADGE[c.group]||'background:#f3f4f6;color:#374151;border:1px solid #d1d5db';
+    var key=allKeys[i];var bs=ADMIN_GROUP_BADGE[c.group]||'background:#f3f4f6;color:#374151;border:1px solid #d1d5db';
     var time=c.ts?new Date(c.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
-    return '<div class="admin-row">'
-      +'<div class="admin-info">'
-      +'<span class="ai-group" style="'+bs+'">'+esc(c.group)+'</span>'
-      +'<div class="ai-q">'+esc(c.q)+'</div>'
-      +'<div class="ai-a">'+esc(c.answer)+'</div>'
-      +'<div class="ai-meta">'+esc(c.reviewer)+(time?' · '+time:'')+'</div>'
-      +'</div>'
-      +'<button class="admin-del" onclick="adminDeleteComment(\''+key+'\')"><i class="ti ti-trash" style="font-size:12px;vertical-align:-1px;margin-right:3px" aria-hidden="true"></i>Delete</button>'
-      +'</div>'
+    return '<div class="admin-row"><div class="admin-info"><span class="ai-group" style="'+bs+'">'+esc(c.group)+'</span><div class="ai-q">'+esc(c.q)+'</div><div class="ai-a">'+esc(c.answer)+'</div><div class="ai-meta">'+esc(c.reviewer)+(time?' · '+time:'')+'</div></div>'
+      +'<button class="admin-del" onclick="adminDeleteComment(\''+key+'\')"><i class="ti ti-trash" style="font-size:12px;vertical-align:-1px;margin-right:3px" aria-hidden="true"></i>Delete</button></div>'
   }).join('');
 };
 
 window.renderBoard=function(){
   var fg=document.getElementById('filter-group').value,fc=document.getElementById('filter-cat').value;
-  var filtered=[];var filteredKeys=[];
+  var filtered=[],filteredKeys=[];
   allComments.forEach(function(c,i){if((!fg||c.group===fg)&&(!fc||c.cat===fc)){filtered.push(c);filteredKeys.push(allKeys[i]);}});
   var board=document.getElementById('board');
   document.getElementById('count-badge').textContent=filtered.length+(filtered.length===1?' note':' notes');
@@ -456,9 +532,7 @@ window.renderBoard=function(){
   board.innerHTML=filtered.map(function(c,i){
     var nc=NOTE_COLORS[c.group]||'n-yellow',rc=ROTATIONS[i%ROTATIONS.length],bs=GROUP_BADGE[c.group]||'background:#555;color:#fff';
     var time=c.ts?new Date(c.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
-    var key=filteredKeys[i];
-    var isMine=myKeys.indexOf(key)>-1;
-    var myIdx=myKeys.indexOf(key);
+    var key=filteredKeys[i];var isMine=myKeys.indexOf(key)>-1;var myIdx=myKeys.indexOf(key);
     return '<div class="note '+nc+' '+rc+'" id="note-'+key+'">'
       +'<span class="note-group" style="'+bs+'">'+esc(c.group)+'</span>'
       +'<div class="note-cat">'+esc(CAT_LABELS[c.cat]||c.cat)+'</div>'
@@ -466,46 +540,32 @@ window.renderBoard=function(){
       +'<div class="note-body" id="nb-'+key+'">'+esc(c.answer)+'</div>'
       +'<textarea class="note-edit-area" id="nta-'+key+'" style="display:none">'+esc(c.answer)+'</textarea>'
       +'<div class="note-who">'+esc(c.reviewer)+(time?' · '+time:'')+'</div>'
-      +(isMine?'<div class="note-actions">'
-        +'<button class="wb-btn edit-btn" onclick="toggleBoardEdit(\''+key+'\','+myIdx+')" style="font-size:12px;padding:3px 10px"><i class="ti ti-edit" style="font-size:12px;vertical-align:-1px;margin-right:2px" aria-hidden="true"></i>Edit</button>'
-        +'<button class="wb-btn save-btn" id="nsave-'+key+'" style="display:none;font-size:12px;padding:3px 10px" onclick="saveBoardEdit(\''+key+'\','+myIdx+')">Save</button>'
-        +'<button class="wb-btn danger" onclick="deleteBoardComment(\''+key+'\','+myIdx+')" style="font-size:12px;padding:3px 10px"><i class="ti ti-trash" style="font-size:12px;vertical-align:-1px;margin-right:2px" aria-hidden="true"></i></button>'
-        +'</div>':'')
-      +'<div class="note-fold"></div>'
-      +'</div>'
+      +(isMine?'<div class="note-actions"><button class="wb-btn edit-btn" onclick="toggleBoardEdit(\''+key+'\','+myIdx+')" style="font-size:12px;padding:3px 10px"><i class="ti ti-edit" style="font-size:12px;vertical-align:-1px;margin-right:2px" aria-hidden="true"></i>Edit</button><button class="wb-btn save-btn" id="nsave-'+key+'" style="display:none;font-size:12px;padding:3px 10px" onclick="saveBoardEdit(\''+key+'\','+myIdx+')">Save</button><button class="wb-btn danger" onclick="deleteBoardComment(\''+key+'\','+myIdx+')" style="font-size:12px;padding:3px 10px"><i class="ti ti-trash" style="font-size:12px;vertical-align:-1px;margin-right:2px" aria-hidden="true"></i></button></div>':'')
+      +'<div class="note-fold"></div></div>'
   }).join('');
 };
 
 window.toggleBoardEdit=function(key,myIdx){
-  var ta=document.getElementById('nta-'+key);
-  var disp=document.getElementById('nb-'+key);
-  var saveBtn=document.getElementById('nsave-'+key);
+  var ta=document.getElementById('nta-'+key),disp=document.getElementById('nb-'+key),saveBtn=document.getElementById('nsave-'+key);
   var isEditing=ta.style.display!=='none';
   if(isEditing){ta.style.display='none';disp.style.display='block';saveBtn.style.display='none';}
   else{ta.value=disp.textContent;ta.style.display='block';disp.style.display='none';saveBtn.style.display='inline-block';}
 };
 
 window.saveBoardEdit=function(key,myIdx){
-  var ta=document.getElementById('nta-'+key);
-  var newAnswer=ta.value.trim();
+  var ta=document.getElementById('nta-'+key);var newAnswer=ta.value.trim();
   if(!newAnswer){showToast('Answer cannot be empty.');return}
   update(ref(db,'peer-comments-v1/'+key),{answer:newAnswer}).then(function(){
     myComments[myIdx].answer=newAnswer;
     document.getElementById('nb-'+key).textContent=newAnswer;
-    ta.style.display='none';
-    document.getElementById('nb-'+key).style.display='block';
-    document.getElementById('nsave-'+key).style.display='none';
-    renderMyComments();
-    showToast('Note updated!');
+    ta.style.display='none';document.getElementById('nb-'+key).style.display='block';document.getElementById('nsave-'+key).style.display='none';
+    renderMyComments();showToast('Note updated!');
   }).catch(function(){showToast('Update failed.');});
 };
 
 window.deleteBoardComment=function(key,myIdx){
   if(!confirm('Delete this note?'))return;
-  remove(ref(db,'peer-comments-v1/'+key)).then(function(){
-    myComments.splice(myIdx,1);myKeys.splice(myIdx,1);
-    showToast('Note removed.');
-  }).catch(function(){showToast('Delete failed.');});
+  remove(ref(db,'peer-comments-v1/'+key)).then(function(){myComments.splice(myIdx,1);myKeys.splice(myIdx,1);showToast('Note removed.');}).catch(function(){showToast('Delete failed.');});
 };
 
 window.exportMyPDF=function(){
@@ -519,8 +579,7 @@ window.exportMyPDF=function(){
       doc.setFont('helvetica','bold');doc.setFontSize(22);doc.setTextColor(255,255,255);doc.text('Peer Review',m,38);
       doc.setFont('helvetica','normal');doc.setFontSize(12);doc.setTextColor(180,180,180);doc.text('Final Presentation Feedback',m,56);
       doc.setFontSize(10);doc.text('Reviewer: '+myComments[0].reviewer+'   |   '+new Date().toLocaleDateString([],{year:'numeric',month:'long',day:'numeric'}),m,74);
-      var swatchX=pw-m-180;
-      var groups=[...new Set(myComments.map(function(c){return c.group}))];
+      var swatchX=pw-m-180;var groups=[...new Set(myComments.map(function(c){return c.group}))];
       groups.forEach(function(g,i){var gc=GROUP_PDF_COLORS[g];if(!gc)return;doc.setFillColor(gc.fill[0],gc.fill[1],gc.fill[2]);doc.roundedRect(swatchX+i*32,20,24,24,3,3,'F');doc.setFillColor(gc.border[0],gc.border[1],gc.border[2]);doc.roundedRect(swatchX+i*32,20,24,24,3,3,'S');doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(gc.text[0],gc.text[1],gc.text[2]);doc.text('G'+(i+1),swatchX+i*32+12,57,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(200,200,200);doc.text(g,swatchX+i*32+12,67,{align:'center'});});
     };
     drawHeader();var y=110;
@@ -582,4 +641,6 @@ onValue(query(commentsRef,orderByChild('ts')),function(snap){
 
 function showToast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2500);}
 window.showToast=showToast;
+
+restoreDraft();
 </script>
