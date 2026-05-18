@@ -1,0 +1,585 @@
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+.wb-outer{background:#f0eeeb;border:3px solid #c8c4be;border-radius:6px;padding:0;overflow:hidden;font-family:'Caveat',cursive}
+.wb-rail{background:#dddad5;border-bottom:2px solid #c8c4be;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.wb-rail-left{display:flex;align-items:center;gap:8px}
+.marker{width:34px;height:10px;border-radius:5px}
+.eraser{width:28px;height:14px;background:#e8c4c4;border:1px solid #d4a0a0;border-radius:2px}
+.wb-title{font-size:15px;font-family:sans-serif;font-weight:500;color:#555;letter-spacing:.01em}
+.wb-body{padding:1.25rem 1.25rem 1.5rem}
+.tabs-wb{display:flex;gap:4px;margin-bottom:1.25rem;flex-wrap:wrap}
+.tab-wb{padding:6px 18px;font-family:'Caveat',cursive;font-size:18px;cursor:pointer;background:#fff;border:1.5px solid #ccc;border-radius:4px 4px 0 0;color:#999;transition:all .15s;border-bottom:none;position:relative;bottom:-1px}
+.tab-wb.active{background:#f0eeeb;color:#333;border-color:#aaa;font-weight:600;z-index:1}
+.tab-bar{height:1.5px;background:#bbb;margin-bottom:1.25rem;margin-top:-1px}
+.form-card{background:#fff;border:1px solid #ddd;border-radius:6px;padding:1.25rem;margin-bottom:1.25rem;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.chalk-label{font-size:13px;font-family:sans-serif;color:#888;display:block;margin-bottom:4px;font-weight:500;letter-spacing:.02em;text-transform:uppercase}
+.wb-input{width:100%;background:#fff;border:1.5px solid #ddd;border-radius:4px;color:#333;font-family:'Caveat',cursive;font-size:18px;padding:6px 10px;outline:none;transition:border-color .15s}
+.wb-input::placeholder{color:#bbb}
+.wb-input:focus{border-color:#7ab3e0}
+.wb-select{width:100%;background:#fff;border:1.5px solid #ddd;border-radius:4px;color:#333;font-family:'Caveat',cursive;font-size:18px;padding:6px 28px 6px 10px;outline:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23999' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;transition:border-color .15s}
+.wb-select option{font-family:sans-serif;font-size:14px}
+.wb-select:focus{border-color:#7ab3e0}
+.wb-textarea{width:100%;background:#fff;border:1.5px solid #ddd;border-radius:4px;color:#333;font-family:'Caveat',cursive;font-size:18px;padding:6px 10px;outline:none;resize:vertical;min-height:80px;transition:border-color .15s}
+.wb-textarea::placeholder{color:#bbb}
+.wb-textarea:focus{border-color:#7ab3e0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.field-row{margin-bottom:12px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.wb-btn{background:#fff;border:1.5px solid #ccc;border-radius:4px;color:#444;font-family:'Caveat',cursive;font-size:18px;padding:6px 20px;cursor:pointer;transition:all .15s}
+.wb-btn:hover{border-color:#7ab3e0;color:#1a6fa8}
+.wb-btn:disabled{opacity:.4;cursor:not-allowed}
+.wb-btn.post{background:#f5e642;border-color:#d4c530;color:#5a4d00;font-weight:600}
+.wb-btn.post:hover{background:#ede03c}
+.wb-btn.export{background:#aee6c8;border-color:#6ec99e;color:#1a5c38}
+.wb-btn.export:hover{background:#9ddebb}
+.wb-btn.danger{background:#fee2e2;border-color:#fca5a5;color:#991b1b;font-size:14px;padding:4px 12px}
+.wb-btn.danger:hover{background:#fecaca;border-color:#f87171}
+.wb-btn.edit-btn{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8;font-size:14px;padding:4px 12px}
+.wb-btn.edit-btn:hover{background:#dbeafe}
+.wb-btn.save-btn{background:#dcfce7;border-color:#86efac;color:#166534;font-size:14px;padding:4px 12px}
+.wb-btn.save-btn:hover{background:#bbf7d0}
+.status-row{font-size:15px;font-family:sans-serif;color:#aaa;display:flex;align-items:center;gap:6px;min-height:20px;margin-top:8px}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid #ddd;border-top-color:#7ab3e0;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.filter-row{display:flex;gap:8px;margin-bottom:1.25rem;flex-wrap:wrap}
+.filter-row .wb-select{width:auto;font-size:15px;padding:4px 26px 4px 8px}
+.board-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px}
+.board-meta span{font-size:13px;font-family:sans-serif;color:#aaa}
+.empty{text-align:center;padding:2.5rem;color:#bbb;font-size:18px;font-family:'Caveat',cursive}
+.notes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px;align-items:start}
+.note{border-radius:2px;padding:12px 12px 18px;position:relative;transform-origin:center top;font-family:'Caveat',cursive;min-height:130px;display:flex;flex-direction:column;gap:5px}
+.note::after{content:'';position:absolute;bottom:0;left:0;right:0;height:4px;background:rgba(0,0,0,.06);border-radius:0 0 2px 2px}
+.note-fold{position:absolute;bottom:0;right:0;width:14px;height:14px;background:rgba(0,0,0,.08);clip-path:polygon(100% 0,100% 100%,0 100%)}
+.note-group{font-size:13px;font-weight:600;padding:2px 8px;border-radius:20px;display:inline-block;margin-bottom:2px;width:fit-content}
+.note-cat{font-size:12px;color:rgba(0,0,0,.45);font-family:sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.note-q{font-size:13px;color:rgba(0,0,0,.5);font-style:italic;line-height:1.35}
+.note-body{font-size:17px;color:rgba(0,0,0,.8);line-height:1.4;flex:1}
+.note-who{font-size:12px;color:rgba(0,0,0,.4);font-family:sans-serif}
+.note-actions{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+.note-edit-area{width:100%;font-family:'Caveat',cursive;font-size:16px;border:1px dashed rgba(0,0,0,.3);border-radius:3px;padding:4px 6px;background:rgba(255,255,255,.6);resize:vertical;min-height:60px;color:#222;outline:none;margin-top:4px}
+.n-yellow{background:#fef08a}.n-blue{background:#bfdbfe}.n-green{background:#bbf7d0}
+.n-pink{background:#fecdd3}.n-orange{background:#fed7aa}.n-purple{background:#e9d5ff}
+.r1{transform:rotate(-1.5deg)}.r2{transform:rotate(1deg)}.r3{transform:rotate(-0.5deg)}
+.r4{transform:rotate(2deg)}.r5{transform:rotate(-1deg)}.r6{transform:rotate(0.8deg)}
+.my-section{background:#fff;border:1px solid #ddd;border-radius:6px;padding:1rem 1.25rem;margin-top:1rem;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.my-section h4{font-family:sans-serif;font-size:13px;font-weight:500;color:#999;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px}
+.my-note-row{border-bottom:1px solid #f0f0f0;padding-bottom:10px;margin-bottom:10px}
+.my-note-row:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.mn-top{font-size:12px;font-family:sans-serif;color:#aaa;margin-bottom:3px}
+.mn-q{font-size:13px;font-family:'Caveat',cursive;color:#aaa;font-style:italic;margin-bottom:3px}
+.mn-a{font-size:17px;font-family:'Caveat',cursive;color:#444}
+.admin-lock{background:#fff;border:1px solid #ddd;border-radius:6px;padding:1.5rem;box-shadow:0 1px 3px rgba(0,0,0,.06);max-width:340px;margin:0 auto;text-align:center}
+.admin-lock h3{font-family:sans-serif;font-size:15px;font-weight:600;color:#333;margin-bottom:.5rem}
+.admin-lock p{font-family:sans-serif;font-size:13px;color:#aaa;margin-bottom:1rem}
+.admin-panel{background:#fff;border:1px solid #ddd;border-radius:6px;padding:1.25rem;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.admin-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px}
+.admin-header h3{font-family:sans-serif;font-size:14px;font-weight:600;color:#333}
+.admin-badge{font-family:sans-serif;font-size:11px;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:20px;padding:2px 10px}
+.admin-row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #f5f5f5;flex-wrap:wrap}
+.admin-row:last-child{border-bottom:none}
+.admin-info{flex:1;min-width:0}
+.admin-info .ai-group{font-family:sans-serif;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;display:inline-block;margin-bottom:4px}
+.admin-info .ai-q{font-size:13px;font-family:sans-serif;color:#888;font-style:italic;margin-bottom:3px;line-height:1.4}
+.admin-info .ai-a{font-size:14px;font-family:sans-serif;color:#333;line-height:1.5}
+.admin-info .ai-meta{font-size:11px;font-family:sans-serif;color:#bbb;margin-top:3px}
+.admin-del{background:#fee2e2;border:1px solid #fca5a5;border-radius:4px;color:#991b1b;font-family:sans-serif;font-size:12px;padding:4px 10px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.admin-del:hover{background:#fecaca}
+.admin-clear{background:#fff;border:1.5px solid #fca5a5;border-radius:4px;color:#991b1b;font-family:sans-serif;font-size:13px;padding:6px 16px;cursor:pointer}
+.admin-clear:hover{background:#fee2e2}
+.admin-refresh{background:#eff6ff;border:1.5px solid #93c5fd;border-radius:4px;color:#1d4ed8;font-family:sans-serif;font-size:13px;padding:6px 16px;cursor:pointer;display:flex;align-items:center;gap:5px}
+.admin-refresh:hover{background:#dbeafe}
+.lock-input{width:100%;background:#fff;border:1.5px solid #ddd;border-radius:4px;color:#333;font-family:sans-serif;font-size:14px;padding:8px 10px;outline:none;margin-bottom:10px;text-align:center;letter-spacing:.1em}
+.lock-input:focus{border-color:#7ab3e0}
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:8px 18px;border-radius:20px;font-family:sans-serif;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:999;white-space:nowrap}
+.toast.show{opacity:1}
+</style>
+
+<div class="wb-outer">
+  <div class="wb-rail">
+    <div class="wb-rail-left">
+      <div class="marker" style="background:#e85d5d"></div>
+      <div class="marker" style="background:#3b82f6"></div>
+      <div class="marker" style="background:#16a34a"></div>
+      <div class="marker" style="background:#7c3aed"></div>
+      <div class="eraser"></div>
+    </div>
+    <div class="wb-title">Final Presentation Peer Feedback</div>
+    <div style="width:10px"></div>
+  </div>
+
+  <div class="wb-body">
+    <div class="tabs-wb">
+      <button class="tab-wb active" onclick="switchTab('submit',this)">Leave feedback</button>
+      <button class="tab-wb" onclick="switchTab('board',this)">Board</button>
+      <button class="tab-wb" onclick="switchTab('ainote',this)">A note on AI</button>
+      <button class="tab-wb" onclick="switchTab('admin',this)">
+        <i class="ti ti-lock" style="font-size:14px;vertical-align:-1px;margin-right:3px" aria-hidden="true"></i>Admin
+      </button>
+    </div>
+    <div class="tab-bar"></div>
+
+    <div id="submit-view">
+      <div class="form-card">
+        <div class="row2">
+          <div class="field-row">
+            <label class="chalk-label">Your name</label>
+            <input class="wb-input" type="text" id="reviewer" placeholder="First name or initials">
+          </div>
+          <div class="field-row">
+            <label class="chalk-label">Group reviewing</label>
+            <select class="wb-select" id="group-sel">
+              <option value="">— pick a group —</option>
+              <option>Group 1</option><option>Group 2</option><option>Group 3</option>
+              <option>Group 4</option><option>Group 5</option><option>Group 6</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <label class="chalk-label">Category</label>
+          <select class="wb-select" id="cat-sel" onchange="updateQs()">
+            <option value="">— choose a category —</option>
+            <option value="working">What is working well</option>
+            <option value="core">About the core ideas</option>
+            <option value="spec">About the speculative artwork</option>
+            <option value="big">Bigger picture</option>
+          </select>
+        </div>
+        <div class="field-row" id="q-field" style="display:none">
+          <label class="chalk-label">Question</label>
+          <select class="wb-select" id="q-sel" onchange="document.getElementById('ans-field').style.display=this.value?'block':'none'">
+            <option value="">— select a question —</option>
+          </select>
+        </div>
+        <div class="field-row" id="ans-field" style="display:none">
+          <label class="chalk-label">Your response</label>
+          <textarea class="wb-textarea" id="answer" placeholder="Write your thoughts…"></textarea>
+        </div>
+        <div class="btn-row">
+          <button class="wb-btn post" onclick="submitComment()">Stick it up</button>
+        </div>
+        <div class="status-row" id="submit-status"></div>
+      </div>
+
+      <div class="my-section" id="my-section" style="display:none">
+        <h4>My notes this session</h4>
+        <div id="my-comments-list"></div>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="wb-btn export" id="export-btn" onclick="exportMyPDF()">
+            <i class="ti ti-download" style="font-size:15px;vertical-align:-2px;margin-right:4px" aria-hidden="true"></i>Export my answers as PDF
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="board-view" style="display:none">
+      <div class="filter-row">
+        <select class="wb-select" id="filter-group" onchange="renderBoard()">
+          <option value="">All groups</option>
+          <option>Group 1</option><option>Group 2</option><option>Group 3</option>
+          <option>Group 4</option><option>Group 5</option><option>Group 6</option>
+        </select>
+        <select class="wb-select" id="filter-cat" onchange="renderBoard()">
+          <option value="">All categories</option>
+          <option value="working">What is working well</option>
+          <option value="core">Core ideas</option>
+          <option value="spec">Speculative artwork</option>
+          <option value="big">Bigger picture</option>
+        </select>
+      </div>
+      <div class="board-meta"><span id="count-badge">loading…</span></div>
+      <div class="status-row" id="board-status"><span class="spinner"></span> Loading…</div>
+      <div class="notes-grid" id="board"></div>
+    </div>
+
+    <div id="ainote-view" style="display:none">
+      <div style="background:#fff;border:1px solid #ddd;border-radius:6px;padding:1.5rem;box-shadow:0 1px 3px rgba(0,0,0,.06)">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:1.25rem;padding-bottom:1rem;border-bottom:1px solid #f0f0f0">
+          <div style="width:36px;height:36px;background:#fef3c7;border:1px solid #f0d060;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+            <i class="ti ti-alert-triangle" style="font-size:17px;color:#b45309" aria-hidden="true"></i>
+          </div>
+          <div>
+            <div style="font-family:sans-serif;font-size:14px;font-weight:600;color:#333">A note on AI (automation)</div>
+            <div style="font-family:sans-serif;font-size:12px;color:#aaa">From Sarah, the instructor</div>
+          </div>
+        </div>
+        <div style="font-family:sans-serif;font-size:14px;color:#444;line-height:1.8;display:flex;flex-direction:column;gap:1rem">
+          <p>Sarah used AI (automation) to help construct the HTML to set up this website by prompting it with details about the idea, the features, the parts, and the framework. Sarah believes that many things should not be automated using AI and that users should be cautious about the inaccuracies and bias in the system, exploitation of workers, the environmental impact, and the unethical use of the work of people without compensation, consent, or attribution.</p>
+          <p>Another issue that might negatively impact humans is the process by which it is forced into our lives and technology and work and thus could result in our becoming reliant on it, without the ability to back out. Once everyone must use it, it forces the speed and style and aesthetics into the system, which requires everyone to utilize it to stay relevant and up to speed. This is a concern, especially because the design, deployment, and use is in the power of a few individuals (without guardrails or oversight). Sarah worries about this reliance on the technology when those in power make the cost to use it high and this creates an equity issue.</p>
+          <p>While Sarah still struggles with the issues related to how AI (automation) could impact humans and the world, Sarah is experimenting with using it to support education and equity in instances where it could support students and learning. The use of it in this case is debatable, because I used it to help me generate the code for the website that I envisioned. Even though it is close to what I had in my mind, it is very highly possible that merely using it created the images in my mind. This process might result in more and more technology looking more dull and the same. Perhaps this website will end up being a relic of this strange time, a speculative capsule stuck in a weird, slopification automation void.</p>
+        </div>
+        <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid #f0f0f0;display:flex;flex-wrap:wrap;gap:8px">
+          <span style="font-family:sans-serif;font-size:11px;background:#fef3c7;color:#92400e;border:1px solid #fde68a;border-radius:20px;padding:3px 10px">worker exploitation</span>
+          <span style="font-family:sans-serif;font-size:11px;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:20px;padding:3px 10px">bias & inaccuracy</span>
+          <span style="font-family:sans-serif;font-size:11px;background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:20px;padding:3px 10px">environmental impact</span>
+          <span style="font-family:sans-serif;font-size:11px;background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;border-radius:20px;padding:3px 10px">consent & attribution</span>
+          <span style="font-family:sans-serif;font-size:11px;background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;border-radius:20px;padding:3px 10px">equity & access</span>
+          <span style="font-family:sans-serif;font-size:11px;background:#f3f4f6;color:#374151;border:1px solid #d1d5db;border-radius:20px;padding:3px 10px">forced reliance</span>
+          <span style="font-family:sans-serif;font-size:11px;background:#fdf2f8;color:#9d174d;border:1px solid #f9a8d4;border-radius:20px;padding:3px 10px">aesthetic homogenization</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="admin-view" style="display:none">
+      <div id="admin-lock-screen">
+        <div class="admin-lock">
+          <div style="font-size:32px;margin-bottom:.5rem">🔒</div>
+          <h3>Admin access</h3>
+          <p>Enter the password to manage all comments.</p>
+          <input class="lock-input" type="password" id="admin-pw-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkAdminPw()">
+          <button class="wb-btn post" style="width:100%;justify-content:center" onclick="checkAdminPw()">Unlock</button>
+          <div style="font-family:sans-serif;font-size:12px;color:#e87272;margin-top:8px;min-height:18px" id="pw-error"></div>
+        </div>
+      </div>
+      <div id="admin-panel-screen" style="display:none">
+        <div class="admin-panel">
+          <div class="admin-header">
+            <h3>Admin panel</h3>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <span class="admin-badge">All comments</span>
+              <button class="admin-refresh" onclick="renderAdmin()"><i class="ti ti-refresh" style="font-size:13px" aria-hidden="true"></i> Refresh</button>
+              <button class="admin-clear" onclick="clearAllComments()">Clear all</button>
+              <button class="admin-clear" style="border-color:#ccc;color:#888" onclick="lockAdmin()">Lock</button>
+            </div>
+          </div>
+          <div id="admin-list"><div class="empty" style="font-family:sans-serif;font-size:14px">Loading…</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getDatabase, ref, push, onValue, query, orderByChild, remove, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+
+var ADMIN_PASSWORD = 'artclass2026';
+
+var firebaseConfig = {
+  apiKey:"AIzaSyB7ZbnG4j7O9ewTbEsNAM_JbE4ap47QrRI",
+  authDomain:"glitchimagequilt-a1dc4.firebaseapp.com",
+  databaseURL:"https://glitchimagequilt-a1dc4-default-rtdb.firebaseio.com",
+  projectId:"glitchimagequilt-a1dc4",
+  storageBucket:"glitchimagequilt-a1dc4.firebasestorage.app",
+  messagingSenderId:"664598611069",
+  appId:"1:664598611069:web:864ba14dc959d059eb5d14",
+  measurementId:"G-LM4PP5D1J6"
+};
+
+var app = initializeApp(firebaseConfig);
+var db = getDatabase(app);
+var commentsRef = ref(db,'peer-comments-v1');
+
+var QS = {
+  working:['What aspect of the speculative artwork concept is most compelling or original?','Which artwork or article reference felt most powerfully connected to their argument?','What moment in the presentation made you think most deeply about the topic?'],
+  core:['How well did the central argument come through in the presentation?','How convincingly did they connect their themes to the broader topic?','Which of their three articles felt most relevant to their argument, and why?','How well did the presenters explain how the three reference artworks relate to their ideas — did the connections feel genuine or superficial?','How well did the technology discussion feel integrated into the paper\'s argument, or tacked on?'],
+  spec:['Does the speculative artwork feel like a natural expression of the paper\'s ideas, or does it feel disconnected?','Are the artists and articles clearly connected to the speculative artwork, or do they feel like separate components?','What is the strongest aspect of their visual representation, and what would you change?','What does the simulation reveal about how the piece works — does it feel essential or incidental?'],
+  big:['How does this piece contribute to a larger discussion happening in today\'s world?','How did this presentation make you think more deeply about the world or question something you assumed?','What did this presentation make you think about that you hadn\'t considered before?','If you were advising this group before their final submission, what is the single most important thing they should develop further?']
+};
+var CAT_LABELS={working:'What is working well',core:'Core ideas',spec:'Speculative artwork',big:'Bigger picture'};
+var NOTE_COLORS={'Group 1':'n-yellow','Group 2':'n-blue','Group 3':'n-green','Group 4':'n-pink','Group 5':'n-orange','Group 6':'n-purple'};
+var GROUP_BADGE={'Group 1':'background:#ca8a04;color:#fff','Group 2':'background:#1d4ed8;color:#fff','Group 3':'background:#15803d;color:#fff','Group 4':'background:#be123c;color:#fff','Group 5':'background:#c2410c;color:#fff','Group 6':'background:#7c3aed;color:#fff'};
+var ADMIN_GROUP_BADGE={'Group 1':'background:#fef08a;color:#78540a;border:1px solid #f0c040','Group 2':'background:#bfdbfe;color:#1e3a8a;border:1px solid #93c5fd','Group 3':'background:#bbf7d0;color:#14532d;border:1px solid #6ee7b7','Group 4':'background:#fecdd3;color:#881337;border:1px solid #fda4af','Group 5':'background:#fed7aa;color:#7c2d12;border:1px solid #fdba74','Group 6':'background:#e9d5ff;color:#4c1d95;border:1px solid #c4b5fd'};
+var ROTATIONS=['r1','r2','r3','r4','r5','r6'];
+var GROUP_PDF_COLORS={'Group 1':{fill:[254,240,138],border:[202,138,4],text:[90,77,0]},'Group 2':{fill:[191,219,254],border:[29,78,216],text:[15,40,120]},'Group 3':{fill:[187,247,208],border:[21,128,61],text:[5,70,30]},'Group 4':{fill:[254,205,211],border:[190,18,60],text:[100,5,30]},'Group 5':{fill:[254,215,170],border:[194,65,12],text:[100,35,5]},'Group 6':{fill:[233,213,255],border:[124,58,237],text:[60,20,130]}};
+
+var allComments=[];
+var allKeys=[];
+var myComments=[];
+var myKeys=[];
+var adminUnlocked=false;
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+window.checkAdminPw=function(){
+  var pw=document.getElementById('admin-pw-input').value;
+  var err=document.getElementById('pw-error');
+  if(pw===ADMIN_PASSWORD){
+    adminUnlocked=true;
+    document.getElementById('admin-lock-screen').style.display='none';
+    document.getElementById('admin-panel-screen').style.display='block';
+    renderAdmin();
+    err.textContent='';
+  }else{
+    err.textContent='Incorrect password.';
+    document.getElementById('admin-pw-input').value='';
+  }
+};
+
+window.lockAdmin=function(){
+  adminUnlocked=false;
+  document.getElementById('admin-lock-screen').style.display='block';
+  document.getElementById('admin-panel-screen').style.display='none';
+  document.getElementById('admin-pw-input').value='';
+};
+
+window.updateQs=function(){
+  var cat=document.getElementById('cat-sel').value;
+  var qf=document.getElementById('q-field'),af=document.getElementById('ans-field'),qs=document.getElementById('q-sel');
+  if(!cat){qf.style.display='none';af.style.display='none';return}
+  qf.style.display='block';
+  qs.innerHTML='<option value="">— select a question —</option>';
+  QS[cat].forEach(function(q){var o=document.createElement('option');o.value=q;o.textContent=q;qs.appendChild(o)});
+  af.style.display='none';
+};
+
+window.submitComment=function(){
+  var reviewer=document.getElementById('reviewer').value.trim();
+  var group=document.getElementById('group-sel').value;
+  var cat=document.getElementById('cat-sel').value;
+  var q=document.getElementById('q-sel').value;
+  var answer=document.getElementById('answer').value.trim();
+  if(!reviewer||!group||!cat||!q||!answer){showToast('Fill in all fields first.');return}
+  var status=document.getElementById('submit-status');
+  status.innerHTML='<span class="spinner"></span> Posting…';
+  var entry={reviewer:reviewer,group:group,cat:cat,q:q,answer:answer,ts:Date.now()};
+  push(commentsRef,entry).then(function(newRef){
+    myComments.push(entry);
+    myKeys.push(newRef.key);
+    document.getElementById('reviewer').value='';
+    document.getElementById('group-sel').value='';
+    document.getElementById('cat-sel').value='';
+    document.getElementById('q-sel').innerHTML='<option value="">— select a question —</option>';
+    document.getElementById('answer').value='';
+    document.getElementById('q-field').style.display='none';
+    document.getElementById('ans-field').style.display='none';
+    status.innerHTML='';
+    showToast('Note posted to the board!');
+    renderMyComments();
+  }).catch(function(){status.innerHTML='';showToast('Error — check connection.');});
+};
+
+function renderMyComments(){
+  var sec=document.getElementById('my-section'),list=document.getElementById('my-comments-list');
+  if(!myComments.length){sec.style.display='none';return}
+  sec.style.display='block';
+  list.innerHTML=myComments.map(function(c,i){
+    return '<div class="my-note-row" id="myrow-'+i+'">'
+      +'<div class="mn-top">'+esc(c.group)+' — '+esc(CAT_LABELS[c.cat]||c.cat)+'</div>'
+      +'<div class="mn-q">'+esc(c.q)+'</div>'
+      +'<div class="mn-a" id="mna-'+i+'">'+esc(c.answer)+'</div>'
+      +'<textarea class="note-edit-area" id="mnta-'+i+'" style="display:none">'+esc(c.answer)+'</textarea>'
+      +'<div class="btn-row" style="margin-top:6px">'
+      +'<button class="wb-btn edit-btn" onclick="toggleMyEdit('+i+')"><i class="ti ti-edit" style="font-size:13px;vertical-align:-1px;margin-right:3px" aria-hidden="true"></i>Edit</button>'
+      +'<button class="wb-btn save-btn" id="mnsave-'+i+'" style="display:none" onclick="saveMyEdit('+i+')">Save</button>'
+      +'<button class="wb-btn danger" onclick="deleteMyComment('+i+')"><i class="ti ti-trash" style="font-size:13px;vertical-align:-1px;margin-right:3px" aria-hidden="true"></i>Delete</button>'
+      +'</div>'
+      +'</div>'
+  }).join('');
+}
+
+window.toggleMyEdit=function(i){
+  var ta=document.getElementById('mnta-'+i);
+  var disp=document.getElementById('mna-'+i);
+  var saveBtn=document.getElementById('mnsave-'+i);
+  var isEditing=ta.style.display!=='none';
+  if(isEditing){
+    ta.style.display='none';disp.style.display='block';saveBtn.style.display='none';
+  }else{
+    ta.value=myComments[i].answer;ta.style.display='block';disp.style.display='none';saveBtn.style.display='inline-block';
+  }
+};
+
+window.saveMyEdit=function(i){
+  var ta=document.getElementById('mnta-'+i);
+  var newAnswer=ta.value.trim();
+  if(!newAnswer){showToast('Answer cannot be empty.');return}
+  var key=myKeys[i];
+  if(!key){showToast('Cannot find this note.');return}
+  update(ref(db,'peer-comments-v1/'+key),{answer:newAnswer}).then(function(){
+    myComments[i].answer=newAnswer;
+    document.getElementById('mna-'+i).textContent=newAnswer;
+    ta.style.display='none';
+    document.getElementById('mna-'+i).style.display='block';
+    document.getElementById('mnsave-'+i).style.display='none';
+    showToast('Note updated!');
+  }).catch(function(){showToast('Update failed.');});
+};
+
+window.deleteMyComment=function(i){
+  if(!confirm('Delete this note?'))return;
+  var key=myKeys[i];
+  if(!key){showToast('Cannot find this note.');return}
+  remove(ref(db,'peer-comments-v1/'+key)).then(function(){
+    myComments.splice(i,1);myKeys.splice(i,1);
+    renderMyComments();
+    showToast('Note removed.');
+  }).catch(function(){showToast('Delete failed.');});
+};
+
+window.adminDeleteComment=function(key){
+  if(!confirm('Delete this comment?'))return;
+  remove(ref(db,'peer-comments-v1/'+key)).then(function(){
+    showToast('Comment deleted.');renderAdmin();
+  }).catch(function(){showToast('Delete failed.');});
+};
+
+window.clearAllComments=function(){
+  if(!confirm('Delete ALL comments? This cannot be undone.'))return;
+  remove(commentsRef).then(function(){
+    showToast('All comments cleared.');renderAdmin();
+  }).catch(function(){showToast('Clear failed.');});
+};
+
+window.renderAdmin=function(){
+  var list=document.getElementById('admin-list');
+  if(!allComments.length){list.innerHTML='<div class="empty" style="font-family:sans-serif;font-size:14px;color:#bbb">No comments yet.</div>';return}
+  list.innerHTML=allComments.map(function(c,i){
+    var key=allKeys[i];
+    var bs=ADMIN_GROUP_BADGE[c.group]||'background:#f3f4f6;color:#374151;border:1px solid #d1d5db';
+    var time=c.ts?new Date(c.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+    return '<div class="admin-row">'
+      +'<div class="admin-info">'
+      +'<span class="ai-group" style="'+bs+'">'+esc(c.group)+'</span>'
+      +'<div class="ai-q">'+esc(c.q)+'</div>'
+      +'<div class="ai-a">'+esc(c.answer)+'</div>'
+      +'<div class="ai-meta">'+esc(c.reviewer)+(time?' · '+time:'')+'</div>'
+      +'</div>'
+      +'<button class="admin-del" onclick="adminDeleteComment(\''+key+'\')"><i class="ti ti-trash" style="font-size:12px;vertical-align:-1px;margin-right:3px" aria-hidden="true"></i>Delete</button>'
+      +'</div>'
+  }).join('');
+};
+
+window.renderBoard=function(){
+  var fg=document.getElementById('filter-group').value,fc=document.getElementById('filter-cat').value;
+  var filtered=[];var filteredKeys=[];
+  allComments.forEach(function(c,i){if((!fg||c.group===fg)&&(!fc||c.cat===fc)){filtered.push(c);filteredKeys.push(allKeys[i]);}});
+  var board=document.getElementById('board');
+  document.getElementById('count-badge').textContent=filtered.length+(filtered.length===1?' note':' notes');
+  document.getElementById('board-status').style.display='none';
+  if(!filtered.length){board.innerHTML='<div class="empty">No notes yet — be the first!</div>';return}
+  board.innerHTML=filtered.map(function(c,i){
+    var nc=NOTE_COLORS[c.group]||'n-yellow',rc=ROTATIONS[i%ROTATIONS.length],bs=GROUP_BADGE[c.group]||'background:#555;color:#fff';
+    var time=c.ts?new Date(c.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+    var key=filteredKeys[i];
+    var isMine=myKeys.indexOf(key)>-1;
+    var myIdx=myKeys.indexOf(key);
+    return '<div class="note '+nc+' '+rc+'" id="note-'+key+'">'
+      +'<span class="note-group" style="'+bs+'">'+esc(c.group)+'</span>'
+      +'<div class="note-cat">'+esc(CAT_LABELS[c.cat]||c.cat)+'</div>'
+      +'<div class="note-q">'+esc(c.q)+'</div>'
+      +'<div class="note-body" id="nb-'+key+'">'+esc(c.answer)+'</div>'
+      +'<textarea class="note-edit-area" id="nta-'+key+'" style="display:none">'+esc(c.answer)+'</textarea>'
+      +'<div class="note-who">'+esc(c.reviewer)+(time?' · '+time:'')+'</div>'
+      +(isMine?'<div class="note-actions">'
+        +'<button class="wb-btn edit-btn" onclick="toggleBoardEdit(\''+key+'\','+myIdx+')" style="font-size:12px;padding:3px 10px"><i class="ti ti-edit" style="font-size:12px;vertical-align:-1px;margin-right:2px" aria-hidden="true"></i>Edit</button>'
+        +'<button class="wb-btn save-btn" id="nsave-'+key+'" style="display:none;font-size:12px;padding:3px 10px" onclick="saveBoardEdit(\''+key+'\','+myIdx+')">Save</button>'
+        +'<button class="wb-btn danger" onclick="deleteBoardComment(\''+key+'\','+myIdx+')" style="font-size:12px;padding:3px 10px"><i class="ti ti-trash" style="font-size:12px;vertical-align:-1px;margin-right:2px" aria-hidden="true"></i></button>'
+        +'</div>':'')
+      +'<div class="note-fold"></div>'
+      +'</div>'
+  }).join('');
+};
+
+window.toggleBoardEdit=function(key,myIdx){
+  var ta=document.getElementById('nta-'+key);
+  var disp=document.getElementById('nb-'+key);
+  var saveBtn=document.getElementById('nsave-'+key);
+  var isEditing=ta.style.display!=='none';
+  if(isEditing){ta.style.display='none';disp.style.display='block';saveBtn.style.display='none';}
+  else{ta.value=disp.textContent;ta.style.display='block';disp.style.display='none';saveBtn.style.display='inline-block';}
+};
+
+window.saveBoardEdit=function(key,myIdx){
+  var ta=document.getElementById('nta-'+key);
+  var newAnswer=ta.value.trim();
+  if(!newAnswer){showToast('Answer cannot be empty.');return}
+  update(ref(db,'peer-comments-v1/'+key),{answer:newAnswer}).then(function(){
+    myComments[myIdx].answer=newAnswer;
+    document.getElementById('nb-'+key).textContent=newAnswer;
+    ta.style.display='none';
+    document.getElementById('nb-'+key).style.display='block';
+    document.getElementById('nsave-'+key).style.display='none';
+    renderMyComments();
+    showToast('Note updated!');
+  }).catch(function(){showToast('Update failed.');});
+};
+
+window.deleteBoardComment=function(key,myIdx){
+  if(!confirm('Delete this note?'))return;
+  remove(ref(db,'peer-comments-v1/'+key)).then(function(){
+    myComments.splice(myIdx,1);myKeys.splice(myIdx,1);
+    showToast('Note removed.');
+  }).catch(function(){showToast('Delete failed.');});
+};
+
+window.exportMyPDF=function(){
+  if(!myComments.length){showToast('No notes to export yet.');return}
+  var btn=document.getElementById('export-btn');btn.disabled=true;
+  try{
+    var doc=new window.jspdf.jsPDF({unit:'pt',format:'letter'});
+    var m=50,pw=612,uw=pw-m*2;
+    var drawHeader=function(){
+      doc.setFillColor(40,40,40);doc.rect(0,0,pw,90,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(22);doc.setTextColor(255,255,255);doc.text('Peer Review',m,38);
+      doc.setFont('helvetica','normal');doc.setFontSize(12);doc.setTextColor(180,180,180);doc.text('Final Presentation Feedback',m,56);
+      doc.setFontSize(10);doc.text('Reviewer: '+myComments[0].reviewer+'   |   '+new Date().toLocaleDateString([],{year:'numeric',month:'long',day:'numeric'}),m,74);
+      var swatchX=pw-m-180;
+      var groups=[...new Set(myComments.map(function(c){return c.group}))];
+      groups.forEach(function(g,i){var gc=GROUP_PDF_COLORS[g];if(!gc)return;doc.setFillColor(gc.fill[0],gc.fill[1],gc.fill[2]);doc.roundedRect(swatchX+i*32,20,24,24,3,3,'F');doc.setFillColor(gc.border[0],gc.border[1],gc.border[2]);doc.roundedRect(swatchX+i*32,20,24,24,3,3,'S');doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(gc.text[0],gc.text[1],gc.text[2]);doc.text('G'+(i+1),swatchX+i*32+12,57,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(200,200,200);doc.text(g,swatchX+i*32+12,67,{align:'center'});});
+    };
+    drawHeader();var y=110;
+    myComments.forEach(function(c,i){
+      var gc=GROUP_PDF_COLORS[c.group]||{fill:[240,240,240],border:[180,180,180],text:[50,50,50]};
+      var estH=doc.splitTextToSize(c.q,uw-20).length*13+doc.splitTextToSize(c.answer,uw-20).length*15+80;
+      if(y+estH>720){doc.addPage();drawHeader();y=110;}
+      doc.setFillColor(gc.border[0],gc.border[1],gc.border[2]);doc.roundedRect(m,y,uw,22,2,2,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(255,255,255);doc.text(c.group+' — '+(CAT_LABELS[c.cat]||c.cat),m+10,y+14);
+      var cardTop=y+22;
+      doc.setFont('helvetica','italic');doc.setFontSize(9);doc.setTextColor(gc.text[0]+40,gc.text[1]+40,gc.text[2]+40);
+      var qls=doc.splitTextToSize(c.q,uw-20);var qH=qls.length*13+10;
+      qls.forEach(function(l,li){doc.text(l,m+10,cardTop+10+li*13)});
+      doc.setDrawColor(gc.border[0],gc.border[1],gc.border[2]);doc.setLineWidth(0.3);doc.line(m+10,cardTop+qH,m+uw-10,cardTop+qH);
+      doc.setFont('helvetica','normal');doc.setFontSize(11);doc.setTextColor(30,30,30);
+      var als=doc.splitTextToSize(c.answer,uw-20);var ansTop=cardTop+qH+10;
+      als.forEach(function(l,li){doc.text(l,m+10,ansTop+li*15)});
+      var totalCardH=qH+als.length*15+14;
+      doc.setFillColor(gc.fill[0],gc.fill[1],gc.fill[2]);doc.setDrawColor(gc.border[0],gc.border[1],gc.border[2]);doc.setLineWidth(0.5);doc.roundedRect(m,cardTop,uw,totalCardH,0,2,'FD');
+      doc.setFont('helvetica','italic');doc.setFontSize(9);doc.setTextColor(gc.text[0]+40,gc.text[1]+40,gc.text[2]+40);qls.forEach(function(l,li){doc.text(l,m+10,cardTop+10+li*13)});
+      doc.setDrawColor(gc.border[0],gc.border[1],gc.border[2]);doc.setLineWidth(0.3);doc.line(m+10,cardTop+qH,m+uw-10,cardTop+qH);
+      doc.setFont('helvetica','normal');doc.setFontSize(11);doc.setTextColor(30,30,30);als.forEach(function(l,li){doc.text(l,m+10,ansTop+li*15)});
+      doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(gc.text[0]+60,gc.text[1]+60,gc.text[2]+60);doc.text(c.reviewer+(c.ts?' · '+new Date(c.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''),m+uw-10,cardTop+totalCardH-5,{align:'right'});
+      y=cardTop+totalCardH+18;
+    });
+    doc.addPage();
+    doc.setFillColor(254,249,236);doc.rect(0,0,pw,792,'F');doc.setFillColor(240,208,96);doc.rect(0,0,4,792,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(100,75,0);doc.text('A note on AI (automation)',m,60);
+    doc.setFont('helvetica','italic');doc.setFontSize(10);doc.setTextColor(140,100,20);doc.text('From Sarah, the instructor',m,76);
+    doc.setDrawColor(220,180,60);doc.setLineWidth(0.5);doc.line(m,84,pw-m,84);
+    var aiY=100;
+    ['Sarah used AI (automation) to help construct the HTML to set up this website by prompting it with details about the idea, the features, the parts, and the framework. Sarah believes that many things should not be automated using AI and that users should be cautious about the inaccuracies and bias in the system, exploitation of workers, the environmental impact, and the unethical use of the work of people without compensation, consent, or attribution.','Another issue that might negatively impact humans is the process by which it is forced into our lives and technology and work and thus could result in our becoming reliant on it, without the ability to back out. Once everyone must use it, it forces the speed and style and aesthetics into the system, which requires everyone to utilize it to stay relevant and up to speed. This is a concern, especially because the design, deployment, and use is in the power of a few individuals (without guardrails or oversight). Sarah worries about this reliance on the technology when those in power make the cost to use it high and this creates an equity issue.','While Sarah still struggles with the issues related to how AI (automation) could impact humans and the world, Sarah is experimenting with using it to support education and equity in instances where it could support students and learning. The use of it in this case is debatable, because I used it to help me generate the code for the website that I envisioned. Even though it is close to what I had in my mind, it is very highly possible that merely using it created the images in my mind. This process might result in more and more technology looking more dull and the same. Perhaps this website will end up being a relic of this strange time, a speculative capsule stuck in a weird, slopification automation void.'].forEach(function(p){
+      doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(60,45,10);
+      var ls=doc.splitTextToSize(p,uw-10);ls.forEach(function(l){if(aiY>750){doc.addPage();aiY=50;}doc.text(l,m+8,aiY);aiY+=14});aiY+=8;
+    });
+    var tp=doc.internal.getNumberOfPages();for(var p=1;p<=tp;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(180,180,180);doc.text('Page '+p+' of '+tp,pw/2,780,{align:'center'});}
+    doc.save('peer-review-'+myComments[0].reviewer.replace(/\s+/g,'-').toLowerCase()+'.pdf');
+    showToast('PDF saved!');
+  }catch(e){console.error(e);showToast('PDF export failed.');}
+  btn.disabled=false;
+};
+
+window.switchTab=function(tab,el){
+  document.querySelectorAll('.tab-wb').forEach(function(t){t.classList.remove('active')});
+  el.classList.add('active');
+  ['submit','board','ainote','admin'].forEach(function(t){document.getElementById(t+'-view').style.display=t===tab?'block':'none';});
+  if(tab==='board')window.renderBoard();
+  if(tab==='admin'&&adminUnlocked)window.renderAdmin();
+};
+
+onValue(query(commentsRef,orderByChild('ts')),function(snap){
+  allComments=[];allKeys=[];
+  snap.forEach(function(child){allComments.push(child.val());allKeys.push(child.key)});
+  allComments.reverse();allKeys.reverse();
+  if(document.getElementById('board-view').style.display!=='none')window.renderBoard();
+  if(document.getElementById('admin-view').style.display!=='none'&&adminUnlocked)window.renderAdmin();
+  document.getElementById('board-status').style.display='none';
+});
+
+function showToast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2500);}
+window.showToast=showToast;
+</script>
